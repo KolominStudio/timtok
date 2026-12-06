@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ТимТок — Kolomin Studio</title>
+    <style>
+        :root { --bg: #000; --surface: #121212; --surface-2: #1f1f1f; --text: #fff; --text-muted: #a0a0a0; --accent: #fe2c55; --cyan: #25f4ee; --blue-badge: #20d5ec; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background: var(--bg); color: var(--text); height: 100dvh; overflow: hidden; display: flex; }
+        .verified-badge { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; background: var(--blue-badge); color: #fff; border-radius: 50%; font-size: 10px; font-weight: bold; margin-left: 4px; cursor: pointer; vertical-align: middle; flex-shrink: 0; box-shadow: 0 0 6px rgba(32, 213, 236, 0.5); }
+        .sidebar { width: 240px; background: var(--surface); border-right: 1px solid #222; display: flex; flex-direction: column; padding: 20px 12px; z-index: 50; }
+        .brand { font-size: 24px; font-weight: 900; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+        .brand span { background: linear-gradient(45deg, var(--cyan), var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .studio-sub { font-size: 11px; color: var(--text-muted); margin-bottom: 24px; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 10px; color: var(--text); cursor: pointer; font-size: 16px; font-weight: 600; margin-bottom: 6px; transition: 0.2s; }
+        .nav-item:hover, .nav-item.active { background: var(--surface-2); color: var(--accent); }
+        .main { flex: 1; height: 100dvh; overflow: hidden; position: relative; display: flex; justify-content: center; }
+        .view { display: none; width: 100%; height: 100%; overflow-y: auto; }
+        .view.active { display: block; }
+        #feed-view { scroll-snap-type: y mandatory; overflow-y: scroll; scrollbar-width: none; }
+        #feed-view::-webkit-scrollbar { display: none; }
+        .video-card { width: 100%; height: 100dvh; scroll-snap-align: start; position: relative; display: flex; justify-content: center; align-items: center; background: #000; }
+        .video-wrapper { position: relative; width: 100%; max-width: 450px; height: 100%; background: #0a0a0a; display: flex; align-items: center; justify-content: center; }
+        video { width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
+        .video-overlay { position: absolute; bottom: 0; left: 0; right: 0; padding: 20px 75px 25px 16px; background: linear-gradient(transparent, rgba(0,0,0,0.85)); pointer-events: none; }
+        .video-overlay * { pointer-events: auto; }
+        .author-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+        .author-username { font-weight: 700; font-size: 16px; cursor: pointer; }
+        .follow-chip { background: var(--accent); color: #fff; border: none; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
+        .follow-chip.following { background: rgba(255,255,255,0.2); }
+        .video-desc { font-size: 14px; line-height: 1.4; color: #eee; }
+        .actions-bar { position: absolute; right: 12px; bottom: 30px; display: flex; flex-direction: column; align-items: center; gap: 18px; z-index: 10; }
+        .avatar-action { position: relative; cursor: pointer; }
+        .avatar-action img { width: 46px; height: 46px; border-radius: 50%; border: 2px solid #fff; object-fit: cover; }
+        .action-btn { background: none; border: none; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; font-size: 12px; font-weight: 600; }
+        .action-icon { width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center; font-size: 20px; transition: 0.2s; }
+        .action-btn.liked .action-icon { color: var(--accent); background: rgba(254, 44, 85, 0.2); }
+        .page-container { max-width: 720px; margin: 0 auto; padding: 24px 16px 90px; }
+        h2 { margin-bottom: 16px; font-size: 22px; }
+        .card-box { background: var(--surface); border: 1px solid #262626; border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+        input, textarea { width: 100%; background: var(--surface-2); border: 1px solid #333; color: #fff; padding: 12px; border-radius: 10px; margin-bottom: 12px; font-size: 14px; outline: none; }
+        input:focus, textarea:focus { border-color: var(--cyan); }
+        .btn { background: var(--accent); color: #fff; border: none; padding: 12px 18px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 14px; }
+        .btn-secondary { background: var(--surface-2); color: #fff; border: 1px solid #333; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+        .profile-header { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 20px; }
+        .profile-avatar { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 3px solid var(--cyan); margin-bottom: 12px; }
+        .profile-stats { display: flex; gap: 24px; margin: 14px 0; }
+        .stat-box b { display: block; font-size: 18px; }
+        .stat-box span { font-size: 12px; color: var(--text-muted); }
+        .user-row { display: flex; align-items: center; justify-content: space-between; padding: 12px; background: var(--surface); border-radius: 12px; margin-bottom: 10px; gap: 10px; }
+        .user-row-info { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+        .user-row-info img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
+        .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 200; display: none; align-items: center; justify-content: center; padding: 16px; }
+        .modal-backdrop.open { display: flex; }
+        .modal { background: var(--surface); border: 1px solid #333; border-radius: 16px; width: 100%; max-width: 440px; padding: 20px; max-height: 85dvh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .close-btn { background: none; border: none; color: #aaa; font-size: 22px; cursor: pointer; }
+        .empty-feed { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; padding: 20px; color: var(--text-muted); }
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            .sidebar { position: fixed; bottom: 0; left: 0; right: 0; width: 100%; height: 60px; flex-direction: row; justify-content: space-around; align-items: center; padding: 0; border-right: none; border-top: 1px solid #222; background: rgba(18,18,18,0.96); }
+            .brand, .studio-sub, .nav-label { display: none; }
+            .nav-item { margin: 0; padding: 8px 12px; font-size: 20px; }
+            .video-overlay { bottom: 60px; }
+            .actions-bar { bottom: 80px; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="sidebar">
+        <div class="brand">🎵 <span>ТимТок</span></div>
+        <div class="studio-sub">by Kolomin Studio</div>
+        <div class="nav-item active" id="nav-feed" onclick="switchView('feed')">🏠 <span class="nav-label">Лента</span></div>
+        <div class="nav-item" id="nav-search" onclick="switchView('search')">🔍 <span class="nav-label">Поиск</span></div>
+        <div class="nav-item" id="nav-upload" onclick="openUploadModal()">➕ <span class="nav-label">Загрузить</span></div>
+        <div class="nav-item" id="nav-inbox" onclick="switchView('inbox')">💬 <span class="nav-label">Сообщения</span></div>
+        <div class="nav-item" id="nav-profile" onclick="openMyProfile()">👤 <span class="nav-label">Профиль</span></div>
+        <div class="nav-item" id="nav-admin" style="display:none; color: var(--cyan);" onclick="switchView('admin')">🛡️ <span class="nav-label">Админ-панель</span></div>
+    </nav>
+    <main class="main">
+        <section id="feed-view" class="view active"></section>
+        <section id="search-view" class="view"><div class="page-container"><h2>Поиск пользователей ТимТок</h2><input type="text" id="global-search-input" placeholder="Введите имя или @username..." oninput="searchUsers()"><div id="search-results"></div></div></section>
+        <section id="inbox-view" class="view"><div class="page-container"><h2>Уведомления и Поддержка</h2><div id="messages-list"></div></div></section>
+        <section id="profile-view" class="view"><div class="page-container" id="profile-content"></div></section>
+        <section id="admin-view" class="view">
+            <div class="page-container">
+                <h2>🛡️ Админ-панель Тимофея</h2>
+                <div class="card-box">
+                    <h3 style="margin-bottom:10px; color: var(--cyan);">Управление профилем Поддержки</h3>
+                    <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">Только Тимофей может менять данные официальной поддержки.</p>
+                    <input type="text" id="sup-name" placeholder="Имя поддержки">
+                    <input type="text" id="sup-username" placeholder="Логин поддержки">
+                    <label style="font-size:12px; color:#aaa; display:block; margin-bottom:6px;">Новая аватарка поддержки:</label>
+                    <input type="file" id="sup-avatar" accept="image/*">
+                    <button class="btn" onclick="updateSupportProfile()">Сохранить профиль Поддержки</button>
+                </div>
+                <div class="card-box"><h3 style="margin-bottom:10px;">📋 Заявки на верификацию</h3><div id="admin-verifications"></div></div>
+                <div class="card-box"><h3 style="margin-bottom:10px;">👥 Все пользователи</h3><input type="text" id="admin-user-search" placeholder="Поиск по логину или имени в админке..." oninput="renderAdminUsers()"><div id="admin-users-list"></div></div>
+            </div>
+        </section>
+    </main>
+    <div class="modal-backdrop" id="badge-modal"><div class="modal" style="text-align:center;"><div style="font-size:40px; margin-bottom:10px;">☑️</div><h3 style="margin-bottom:10px;">Аккаунт подтвержден</h3><p style="color:#ddd; line-height:1.5; margin-bottom:20px;">Пользователь верефицирован. Данный пользователь подтвердил, что он является известной персоной, или является компанией</p><button class="btn" style="width:100%;" onclick="closeModal('badge-modal')">Понятно</button></div></div>
+    <div class="modal-backdrop" id="auth-modal"><div class="modal"><div class="modal-header"><h3 id="auth-title">Вход в ТимТок</h3><button class="close-btn" onclick="closeModal('auth-modal')">×</button></div><div id="auth-name-wrap" style="display:none;"><input type="text" id="auth-name" placeholder="Ваше имя"></div><input type="text" id="auth-username" placeholder="Логин (username)"><input type="password" id="auth-password" placeholder="Пароль"><button class="btn" style="width:100%; margin-bottom:10px;" onclick="submitAuth()">Продолжить</button><button class="btn btn-secondary" style="width:100%;" id="auth-toggle-btn" onclick="toggleAuthMode()">Нет аккаунта? Регистрация</button></div></div>
+    <div class="modal-backdrop" id="upload-modal"><div class="modal"><div class="modal-header"><h3>Выложить видео в ТимТок</h3><button class="close-btn" onclick="closeModal('upload-modal')">×</button></div><input type="file" id="upload-file" accept="video/*"><textarea id="upload-desc" rows="3" placeholder="Описание видео и хэштеги..."></textarea><button class="btn" style="width:100%;" onclick="submitVideo()">Опубликовать</button></div></div>
+    <div class="modal-backdrop" id="comments-modal"><div class="modal"><div class="modal-header"><h3>Комментарии</h3><button class="close-btn" onclick="closeModal('comments-modal')">×</button></div><div id="comments-list" style="max-height:300px; overflow-y:auto; margin-bottom:12px;"></div><div style="display:flex; gap:8px;"><input type="text" id="comment-input" placeholder="Написать комментарий..." style="margin:0;"><button class="btn" onclick="submitComment()">➤</button></div></div></div>
+    <div class="modal-backdrop" id="edit-profile-modal"><div class="modal"><div class="modal-header"><h3>Редактировать профиль</h3><button class="close-btn" onclick="closeModal('edit-profile-modal')">×</button></div><label style="font-size:12px; color:#aaa;">Аватарка:</label><input type="file" id="edit-avatar" accept="image/*"><input type="text" id="edit-name" placeholder="Имя"><input type="text" id="edit-username" placeholder="Логин (username)"><input type="password" id="edit-password" placeholder="Новый пароль (оставьте пустым, если не меняете)"><textarea id="edit-bio" rows="3" placeholder="Описание профиля"></textarea><button class="btn" style="width:100%;" onclick="saveProfileChanges()">Сохранить изменения</button></div></div>
+    <div class="modal-backdrop" id="verify-modal"><div class="modal"><div class="modal-header"><h3>Подать заявку на верификацию</h3><button class="close-btn" onclick="closeModal('verify-modal')">×</button></div><p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">Укажите ваши данные и 4 ссылки на упоминания о вас в СМИ.</p><input type="text" id="ver-fullname" placeholder="Ваше имя / Название компании"><input type="email" id="ver-email" placeholder="Электронная почта"><input type="url" id="ver-link1" placeholder="Ссылка в СМИ №1"><input type="url" id="ver-link2" placeholder="Ссылка в СМИ №2"><input type="url" id="ver-link3" placeholder="Ссылка в СМИ №3"><input type="url" id="ver-link4" placeholder="Ссылка в СМИ №4"><button class="btn" style="width:100%;" onclick="submitVerification()">Подать заявку</button></div></div>
+    <script>
+        const DEFAULT_AVATAR = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%2325f4ee'/><circle cx='50' cy='38' r='18' fill='%23121212'/><path d='M20 88 C20 65, 80 65, 80 88' fill='%23121212'/></svg>";
+        function getAvatar(url) { return url || DEFAULT_AVATAR; }
+        let currentUser = JSON.parse(localStorage.getItem('timtok_user') || 'null');
+        let isRegisterMode = false, currentVideoIdForComments = null, allAdminUsers = [];
+        window.onload = () => { updateNavVisibility(); loadFeed(); };
+        function updateNavVisibility() { document.getElementById('nav-admin').style.display = (currentUser && currentUser.role === 'admin') ? 'flex' : 'none'; }
+        function badgeHTML(v) { return v ? `<span class="verified-badge" onclick="event.stopPropagation(); openModal('badge-modal')" title="Подтвержденный аккаунт">✓</span>` : ''; }
+        function openModal(id) { document.getElementById(id).classList.add('open'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+        function switchView(viewName) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(`${viewName}-view`).classList.add('active');
+            const activeNav = document.getElementById(`nav-${viewName}`);
+            if (activeNav) activeNav.classList.add('active');
+            if (viewName === 'feed') loadFeed();
+            if (viewName === 'search') searchUsers();
+            if (viewName === 'inbox') loadInbox();
+            if (viewName === 'admin') loadAdminPanel();
+        }
+        function requireAuth() { if (!currentUser) { openModal('auth-modal'); return false; } return true; }
+        function toggleAuthMode() {
+            isRegisterMode = !isRegisterMode;
+            document.getElementById('auth-title').innerText = isRegisterMode ? 'Регистрация в ТимТок' : 'Вход в ТимТок';
+            document.getElementById('auth-name-wrap').style.display = isRegisterMode ? 'block' : 'none';
+            document.getElementById('auth-toggle-btn').innerText = isRegisterMode ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Регистрация';
+        }
+        async function submitAuth() {
+            const username = document.getElementById('auth-username').value.trim();
+            const password = document.getElementById('auth-password').value.trim();
+            const name = document.getElementById('auth-name').value.trim();
+            const res = await fetch(isRegisterMode ? '/api/register' : '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, username, password }) });
+            const data = await res.json();
+            if (!res.ok) return alert(data.error);
+            currentUser = data.user; localStorage.setItem('timtok_user', JSON.stringify(currentUser)); closeModal('auth-modal'); updateNavVisibility(); loadFeed();
+        }
+        function logout() { currentUser = null; localStorage.removeItem('timtok_user'); updateNavVisibility(); switchView('feed'); }
+        async function loadFeed() {
+            const res = await fetch('/api/videos'); const videos = await res.json(); const feed = document.getElementById('feed-view');
+            if (!videos.length) {
+                feed.innerHTML = `<div class="empty-feed"><h2 style="color:#fff;">В ТимТок пока нет видео</h2><p style="margin-bottom:16px;">Будьте первым, кто загрузит ролик!</p><button class="btn" onclick="openUploadModal()">➕ Загрузить видео</button></div>`;
+                return;
+            }
+            feed.innerHTML = videos.map(v => {
+                const isLiked = currentUser && v.likes.includes(currentUser.id);
+                const isFollowing = currentUser && v.author.followers.includes(currentUser.id);
+                const isSelf = currentUser && currentUser.id === v.author.id;
+                return `<div class="video-card"><div class="video-wrapper"><video src="${v.url}" loop playsinline onclick="this.paused ? this.play() : this.pause()"></video><div class="actions-bar"><div class="avatar-action" onclick="openUserProfile('${v.author.id}')"><img src="${getAvatar(v.author.avatar)}" alt="avatar"></div><button class="action-btn ${isLiked ? 'liked' : ''}" onclick="toggleLike('${v.id}')"><div class="action-icon">❤️</div><span>${v.likes.length}</span></button><button class="action-btn" onclick="openComments('${v.id}')"><div class="action-icon">💬</div><span>${v.comments.length}</span></button></div><div class="video-overlay"><div class="author-row"><span class="author-username" onclick="openUserProfile('${v.author.id}')">@${v.author.username}${badgeHTML(v.author.verified)}</span>${!isSelf ? `<button class="follow-chip ${isFollowing ? 'following' : ''}" onclick="toggleFollow('${v.author.id}')">${isFollowing ? 'Вы подписаны' : 'Подписаться'}</button>` : ''}</div><div class="video-desc">${v.description}</div></div></div></div>`;
+            }).join('');
+            const observer = new IntersectionObserver((entries) => { entries.forEach(e => { e.isIntersecting ? e.target.play().catch(()=>{}) : e.target.pause(); }); }, { threshold: 0.6 });
+            document.querySelectorAll('video').forEach(v => observer.observe(v));
+        }
+        async function toggleLike(videoId) { if (!requireAuth()) return; await fetch(`/api/videos/${videoId}/like`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: currentUser.id }) }); loadFeed(); }
+        async function toggleFollow(targetUserId) { if (!requireAuth()) return; await fetch(`/api/users/${targetUserId}/follow`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ currentUserId: currentUser.id }) }); loadFeed(); }
+        async function openComments(videoId) {
+            currentVideoIdForComments = videoId;
+            const res = await fetch('/api/videos'); const videos = await res.json(); const video = videos.find(v => v.id === videoId);
+            document.getElementById('comments-list').innerHTML = video.comments.length ? video.comments.map(c => `<div style="margin-bottom:12px; border-bottom:1px solid #222; padding-bottom:8px;"><div style="font-size:13px; font-weight:700; color:var(--cyan);">@${c.username}${badgeHTML(c.verified)}</div><div style="font-size:14px; margin-top:4px;">${c.text}</div></div>`).join('') : '<p style="color:#777; text-align:center;">Комментариев пока нет</p>';
+            openModal('comments-modal');
+        }
+        async function submitComment() {
+            if (!requireAuth()) return; const input = document.getElementById('comment-input'); const text = input.value.trim(); if (!text) return;
+            await fetch(`/api/videos/${currentVideoIdForComments}/comment`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: currentUser.id, text }) });
+            input.value = ''; openComments(currentVideoIdForComments); loadFeed();
+        }
+        function openUploadModal() { if (!requireAuth()) return; openModal('upload-modal'); }
+        async function submitVideo() {
+            const file = document.getElementById('upload-file').files[0]; const desc = document.getElementById('upload-desc').value; if (!file) return alert('Выберите видео!');
+            const formData = new FormData(); formData.append('video', file); formData.append('userId', currentUser.id); formData.append('description', desc);
+            const res = await fetch('/api/videos', { method: 'POST', body: formData });
+            if (res.ok) { closeModal('upload-modal'); document.getElementById('upload-file').value = ''; document.getElementById('upload-desc').value = ''; switchView('feed'); }
+        }
+        async function searchUsers() {
+            const q = document.getElementById('global-search-input').value; const res = await fetch(`/api/users?q=${encodeURIComponent(q)}`); const users = await res.json();
+            document.getElementById('search-results').innerHTML = users.map(u => `<div class="user-row"><div class="user-row-info" onclick="openUserProfile('${u.id}')"><img src="${getAvatar(u.avatar)}"><div><div style="font-weight:700;">${u.name}</div><div style="font-size:13px; color:var(--text-muted);">@${u.username}${badgeHTML(u.verified)}</div></div></div><button class="btn btn-secondary btn-sm" onclick="openUserProfile('${u.id}')">Открыть</button></div>`).join('');
+        }
+        function openMyProfile() { if (!requireAuth()) return; openUserProfile(currentUser.id); }
+        async function openUserProfile(userId) {
+            const res = await fetch(`/api/users/${userId}`); const user = await res.json(); const isOwn = currentUser && currentUser.id === user.id;
+            switchView('profile');
+            document.getElementById('profile-content').innerHTML = `<div class="profile-header"><img class="profile-avatar" src="${getAvatar(user.avatar)}"><h2>${user.name}</h2><div style="color:var(--text-muted); font-size:15px;">@${user.username}${badgeHTML(user.verified)}</div><div class="profile-stats"><div class="stat-box"><b>${user.following.length}</b><span>Подписки</span></div><div class="stat-box"><b>${user.followers.length}</b><span>Подписчики</span></div></div><p style="max-width:400px; color:#ddd; font-size:14px; margin-bottom:16px;">${user.bio || ''}</p>${isOwn ? `<div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;"><button class="btn btn-secondary" onclick="openEditProfileModal()">✏️ Изменить профиль</button>${!user.verified ? `<button class="btn" style="background:var(--blue-badge); color:#000;" onclick="openModal('verify-modal')">☑️ Подать заявку на верификацию</button>` : ''}<button class="btn btn-secondary" onclick="logout()">Выйти</button></div>` : ''}</div>`;
+        }
+        function openEditProfileModal() {
+            document.getElementById('edit-name').value = currentUser.name; document.getElementById('edit-username').value = currentUser.username; document.getElementById('edit-bio').value = currentUser.bio || ''; document.getElementById('edit-password').value = ''; openModal('edit-profile-modal');
+        }
+        async function saveProfileChanges() {
+            const formData = new FormData(); formData.append('editorId', currentUser.id); formData.append('name', document.getElementById('edit-name').value); formData.append('username', document.getElementById('edit-username').value); formData.append('password', document.getElementById('edit-password').value); formData.append('bio', document.getElementById('edit-bio').value);
+            const avatarFile = document.getElementById('edit-avatar').files[0]; if (avatarFile) formData.append('avatar', avatarFile);
+            const res = await fetch(`/api/users/${currentUser.id}/update`, { method: 'POST', body: formData }); const data = await res.json();
+            if (!res.ok) return alert(data.error);
+            currentUser = data.user; localStorage.setItem('timtok_user', JSON.stringify(currentUser)); closeModal('edit-profile-modal'); openUserProfile(currentUser.id);
+        }
+        async function submitVerification() {
+            const fullName = document.getElementById('ver-fullname').value.trim(); const email = document.getElementById('ver-email').value.trim();
+            if (!fullName || !email) return alert('Укажите имя и почту!');
+            const res = await fetch('/api/verify/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: currentUser.id, fullName, email, link1: document.getElementById('ver-link1').value.trim(), link2: document.getElementById('ver-link2').value.trim(), link3: document.getElementById('ver-link3').value.trim(), link4: document.getElementById('ver-link4').value.trim() }) });
+            if (res.ok) { closeModal('verify-modal'); alert('Запрос отправлен. Администратор TimTok проверяет заявку в течении 5 дней.'); }
+        }
+        async function loadInbox() {
+            if (!requireAuth()) return; const res = await fetch(`/api/messages/${currentUser.id}`); const msgs = await res.json();
+            document.getElementById('messages-list').innerHTML = msgs.length ? msgs.map(m => `<div class="card-box" style="display:flex; gap:12px; align-items:flex-start;"><img src="${getAvatar(m.senderAvatar)}" style="width:46px; height:46px; border-radius:50%; object-fit:cover;"><div><div style="font-weight:700; margin-bottom:4px;">${m.senderName} <span style="color:var(--text-muted); font-weight:400;">@${m.senderUsername}</span>${badgeHTML(m.senderVerified)}</div><p style="line-height:1.5; font-size:14px;">${m.text}</p><span style="font-size:11px; color:var(--text-muted);">${new Date(m.timestamp).toLocaleString()}</span></div></div>`).join('') : '<p style="color:var(--text-muted);">У вас пока нет сообщений.</p>';
+        }
+        async function loadAdminPanel() {
+            if (!currentUser || currentUser.role !== 'admin') return;
+            const res = await fetch(`/api/admin/data?adminId=${currentUser.id}`); const data = await res.json(); allAdminUsers = data.users;
+            const supportUser = allAdminUsers.find(u => u.id === 'user_support');
+            if (supportUser) { document.getElementById('sup-name').value = supportUser.name; document.getElementById('sup-username').value = supportUser.username; }
+            document.getElementById('admin-verifications').innerHTML = data.verifications.length ? data.verifications.map(v => `<div style="background:var(--surface-2); padding:12px; border-radius:10px; margin-bottom:10px;"><div><b>@${v.username}</b> — ${v.fullName} (${v.email})</div><div style="font-size:12px; color:#aaa; margin:6px 0;">Ссылки в СМИ:<br>${v.links.map(l => `<a href="${l}" target="_blank" style="color:var(--cyan); display:block;">${l}</a>`).join('')}</div><div style="display:flex; gap:8px; margin-top:8px;"><button class="btn btn-sm" style="background:#10b981;" onclick="decideVerification('${v.id}', 'approve')">✅ Одобрить</button><button class="btn btn-sm" style="background:#ef4444;" onclick="decideVerification('${v.id}', 'reject')">❌ Отклонить</button></div></div>`).join('') : '<p style="color:var(--text-muted); font-size:14px;">Новых заявок нет.</p>';
+            renderAdminUsers();
+        }
+        function renderAdminUsers() {
+            const q = document.getElementById('admin-user-search').value.toLowerCase();
+            const filtered = allAdminUsers.filter(u => u.username.toLowerCase().includes(q) || u.name.toLowerCase().includes(q));
+            document.getElementById('admin-users-list').innerHTML = filtered.map(u => `<div class="user-row" style="background:var(--surface-2);"><div class="user-row-info" onclick="openUserProfile('${u.id}')"><img src="${getAvatar(u.avatar)}"><div><div style="font-weight:700;">${u.name} ${u.banned ? '<span style="color:#ef4444;">[БАН]</span>' : ''}</div><div style="font-size:12px; color:#aaa;">@${u.username}${badgeHTML(u.verified)}</div></div></div>${u.id !== 'user_timofey' ? `<div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="btn btn-sm" style="background:var(--blue-badge); color:#000;" onclick="adminAction('${u.id}', 'verify')">${u.verified ? 'Снять галочку' : 'Верифицировать'}</button><button class="btn btn-sm" style="background:#f59e0b; color:#000;" onclick="adminAction('${u.id}', 'ban')">${u.banned ? 'Разбанить' : 'Бан'}</button><button class="btn btn-sm" style="background:#ef4444;" onclick="adminAction('${u.id}', 'delete')">Удалить</button></div>` : '<span style="font-size:12px; color:var(--cyan);">Главный Админ</span>'}</div>`).join('');
+        }
+        async function adminAction(targetUserId, action) {
+            if (action === 'delete' && !confirm('Точно удалить аккаунт и все его видео?')) return;
+            await fetch('/api/admin/user-action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ adminId: currentUser.id, targetUserId, action }) });
+            loadAdminPanel();
+        }
+        async function decideVerification(requestId, decision) {
+            await fetch('/api/admin/verify-decision', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ adminId: currentUser.id, requestId, decision }) });
+            loadAdminPanel();
+        }
+        async function updateSupportProfile() {
+            const formData = new FormData(); formData.append('editorId', currentUser.id); formData.append('name', document.getElementById('sup-name').value); formData.append('username', document.getElementById('sup-username').value);
+            const avatarFile = document.getElementById('sup-avatar').files[0]; if (avatarFile) formData.append('avatar', avatarFile);
+            const res = await fetch('/api/users/user_support/update', { method: 'POST', body: formData }); const data = await res.json();
+            if (!res.ok) return alert(data.error); alert('Профиль Поддержки обновлен!'); loadAdminPanel();
+        }
+    </script>
+</body>
+</html>
